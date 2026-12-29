@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Xuân Đinh Mùi 2027 · Kính Chúc Thầy Lê Trung Hiếu</title>
+  <meta name="description" content="Trải nghiệm 3D tương tác theo cuộn trang kính chúc Thầy Lê Trung Hiếu nhân dịp Tết Nguyên Đán Đinh Mùi 2027." />
+  <meta name="theme-color" content="#FBF4E4" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <link rel="preload" as="image" href="assets/thiep-mo-dau.png" />
+  <link rel="preload" as="image" href="assets/hoa-bung-no-sheet.png" />
+  <link rel="preload" as="image" href="assets/thay-hieu.jpg?v=9" />
+
+  <link rel="stylesheet" href="styles/main.css?v=9" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs"
+      }
+    }
+  </script>
+</head>
+<body class="is-locked">
+  <!-- 3D WebGL Canvas (fixed persistent world) -->
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+
+  <!-- WebGL Fallback Backdrop -->
+  <div id="webgl-fallback" class="webgl-fallback" hidden>
+    <img src="assets/son-thuy-xuan.webp" alt="Phong cảnh sơn thủy mùa xuân" />
+  </div>
+
+  <!-- =================================================================
+       OPENING REVEAL: Royal Envelope + Fullscreen Botanical Flower Burst
+       ================================================================= -->
+  <div id="opening-overlay" class="opening-overlay" role="dialog" aria-modal="true" aria-label="Thiệp Chúc Tết Xuân Đinh Mùi 2027">
+    <canvas id="dust-canvas" aria-hidden="true"></canvas>
+    <canvas id="bloom-canvas" aria-hidden="true"></canvas>
+
+    <div id="envelope-stage" class="envelope-stage">
+      <div class="envelope-aura" aria-hidden="true"></div>
+      <button id="envelope-btn" class="envelope-btn" type="button" aria-label="Chạm vào phong thiệp để khai xuân 2027">
+        <img src="assets/thiep-mo-dau.png" alt="Phong thiệp chúc Tết đỏ son dát vàng" class="envelope-img" draggable="false" />
+        <span class="envelope-sheen" aria-hidden="true"></span>
+      </button>
+      <p class="opening-recipient">Kính gửi Thầy Lê Trung Hiếu</p>
+      <p class="opening-prompt">Chạm vào thiệp để khai xuân 2027</p>
+    </div>
+
+    <div id="bloom-title" class="bloom-title" aria-hidden="true">
+      <span class="bloom-title-eyebrow">Khai Xuân Như Ý</span>
+      <span class="bloom-title-main">Xuân Đinh Mùi 2027</span>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       ZERO-CLUTTER HUD (3 minimalist components, hidden until revealed)
+       ================================================================= -->
+  <div id="hud" class="hud is-hidden">
+    <!-- 1. Top-left small Kim Dương badge + slender title -->
+    <div class="hud-badge">
+      <span class="hud-emblem" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="url(#goldRing)" stroke-width="1.6" fill="rgba(130,22,22,0.88)" />
+          <circle cx="20" cy="20" r="14.5" stroke="url(#goldRing)" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.75" />
+          <path d="M13 24c0-5 3.1-9.5 7-11 3.9 1.5 7 6 7 11-2.5 2-4.7 2.8-7 2.8s-4.5-.8-7-2.8z" stroke="#FDE68A" stroke-width="1.2" fill="rgba(253,230,138,0.16)" />
+          <path d="M15 15c-1.8-2.5-.6-5.2 2.2-5.4 1.3-.1 2.2.8 2.8 2.1.6-1.3 1.5-2.2 2.8-2.1 2.8.2 4 2.9 2.2 5.4" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round" />
+          <circle cx="20" cy="20.2" r="1.7" fill="#FDE68A" />
+          <defs>
+            <linearGradient id="goldRing" x1="0" y1="0" x2="40" y2="40">
+              <stop offset="0%" stop-color="#FFF2B2" />
+              <stop offset="50%" stop-color="#D4AF37" />
+              <stop offset="100%" stop-color="#A67C00" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </span>
+      <span class="hud-title-text">Xuân Đinh Mùi 2027 · Kính Chúc Thầy Lê Trung Hiếu</span>
+    </div>
+
+    <!-- 2. Top-right single frosted glass Music toggle pill -->
+    <button id="music-toggle" class="hud-music-pill is-playing" type="button" aria-pressed="true" aria-label="Bật hoặc tắt nhạc Xuân">
+      <span class="eq-bars" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="hud-music-label">Nhạc Xuân</span>
+    </button>
+
+    <!-- 3. Right-edge vertical 8-chapter dot rail -->
+    <nav id="chapter-rail" class="chapter-rail" aria-label="Điều hướng 8 chương"></nav>
+
+    <!-- Subtle scroll cue (Ch.01 only, hides once user scrolls) -->
+    <div id="scroll-cue" class="scroll-cue" aria-hidden="true">
+      <span>Cuộn xuống để khám phá</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14M5 12l7 7 7-7" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       8-CHAPTER CINEMATIC SCROLL TRACK (800vh)
+       ================================================================= -->
+  <main id="scroll-track" class="scroll-track">
+    <!-- Chapter 01 — Khai Xuân Đinh Mùi 2027 -->
+    <section class="chapter chapter--hero" data-chapter="0" id="ch-01">
+      <div class="chapter-card card-hero is-active">
+        <p class="eyebrow">XUÂN ĐINH MÙI · 2027</p>
+        <h1 class="hero-heading">Kính Chúc Thầy Lê Trung Hiếu<br /><em>Một Năm Mới An Khang</em></h1>
+        <p class="lead">
+          Giữa nắng sớm Mùng 1 trong trẻo, chúng em kính dâng những thanh âm và sắc hoa mùa xuân — gửi trọn lòng tri ân sâu sắc đến người Thầy luôn tận tâm dìu dắt chúng em trên hành trình tri thức.
+        </p>
+      </div>
+    </section>
+
+    <!-- Chapter 02 — Người Thắp Sáng Ngọn Lửa Tri Thức -->
+    <section class="chapter chapter--right" data-chapter="1" id="ch-02">
+      <article class="chapter-card card-silk">
+        <p class="eyebrow">02 · TRI ÂN NGƯỜI LÁI ĐÒ</p>
+        <h2 class="section-heading">Người Thắp Sáng<br /><em>Ngọn Lửa Tri Thức</em></h2>
+        <div class="portrait-row">
+          <div class="portrait-frame">
+            <img src="assets/thay-hieu.jpg?v=9" alt="Chân dung Thầy Lê Trung Hiếu" />
+          </div>
+          <div class="portrait-copy">
+            <p class="body-copy">
+              Mỗi bài giảng tâm huyết, mỗi lời chỉ bảo ân cần của Thầy là ngọn đèn sáng soi lối cho bao thế hệ học trò vững bước trưởng thành.
+            </p>
+            <p class="body-copy">
+              Bước sang Xuân Đinh Mùi 2027, kính chúc Thầy thật nhiều sức khỏe, tinh thần thư thái và luôn tràn đầy nhiệt huyết bên trang giáo án thân thương.
+            </p>
+          </div>
+        </div>
+        <p class="card-sign">— Kính trọng &amp; Tri ân Thầy</p>
+      </article>
+    </section>
+
+    <!-- Chapter 03 — Bức Cuốn Sơn Mài & Câu Đối Xuân -->
+    <section class="chapter chapter--left" data-chapter="2" id="ch-03">
+      <article class="chapter-card card-silk">
+        <p class="eyebrow">03 · BỨC CUỐN SƠN MÀI</p>
+        <h2 class="section-heading">Tâm An Trí Sáng,<br /><em>Vạn Sự Hanh Thông</em></h2>
+        <div class="calligraphy-preview">
+          <img src="assets/art-thu-phap.webp" alt="Thư pháp đầu năm trên giấy đỏ dát vàng" />
+          <div class="couplet-block">
+            <span>“Xuân đáo bình an tài lộc tiến</span>
+            <span>Niên lai trí tuệ phúc duyên thâm”</span>
+          </div>
+        </div>
+        <p class="body-copy">
+          Kính chúc sự nghiệp giảng dạy và nghiên cứu khoa học của Thầy trong năm 2027 luôn thăng hoa rực rỡ, gặt hái thêm nhiều công trình giá trị và niềm vui trọn vẹn.
+        </p>
+      </article>
+    </section>
+
+    <!-- Chapter 04 — Hương Vị Tết Việt & Chén Trà Sen -->
+    <section class="chapter chapter--right" data-chapter="3" id="ch-04">
+      <article class="chapter-card card-silk card-wide">
+        <p class="eyebrow">04 · HƯƠNG VỊ TẾT CỔ TRUYỀN</p>
+        <h2 class="section-heading">Ấm Áp Hương Trà,<br /><em>Đủ Đầy Vị Xuân</em></h2>
+        <p class="body-copy">
+          Một tách trà sen thanh khiết bên phong bao lì xì đỏ thắm, chiếc bánh chưng xanh nồng nàn hương lá dong — mong Thầy có những ngày xuân sum vầy thật an nhiên, ấm áp bên gia đình và người thân.
+        </p>
+        <div class="tilt-pair">
+          <figure class="tilt-card" data-tilt>
+            <img src="assets/art-tra-sen.webp" alt="Bàn trà sen và bao lì xì ngày Tết" />
+            <figcaption>Chén trà sen &amp; Lộc xuân</figcaption>
+          </figure>
+          <figure class="tilt-card" data-tilt>
+            <img src="assets/art-banh-chung.webp" alt="Bánh chưng xanh và mâm cỗ Tết truyền thống" />
+            <figcaption>Hương vị Bánh Chưng</figcaption>
+          </figure>
+        </div>
+      </article>
+    </section>
+
+    <!-- Chapter 05 — Triển Lãm Sắc Xuân Đinh Mùi 2027 -->
+    <section class="chapter chapter--center" data-chapter="4" id="ch-05">
+      <div class="chapter-card card-gallery">
+        <div class="gallery-header">
+          <p class="eyebrow">05 · TRIỂN LÃM SẮC XUÂN</p>
+          <h2 class="section-heading">Bộ Sưu Tập Tết <em>Đinh Mùi 2027</em></h2>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- Chapter 06 — Hái Lộc Đầu Xuân (4 interactive 3D Lì Xì) -->
+    <section class="chapter chapter--bottom" data-chapter="5" id="ch-06">
+      <div class="chapter-card card-silk card-lixi">
+        <p class="eyebrow">06 · HÁI LỘC ĐẦU XUÂN</p>
+        <h2 class="section-heading">Bốn Phong Bao <em>Chúc Xuân</em></h2>
+        <p class="body-copy">Mời Thầy chạm trực tiếp vào các phong bao đỏ lơ lửng trên cầu gỗ hoặc chọn bên dưới để khai mở lời chúc thơ đầu năm.</p>
+        <div id="lixi-bar" class="lixi-bar"></div>
+      </div>
+    </section>
+
+    <!-- Chapter 07 — Hoàng Hôn & Dòng Hoa Đăng Bên Hồ -->
+    <section class="chapter chapter--left" data-chapter="6" id="ch-07">
+      <article class="chapter-card card-silk card-sunset">
+        <p class="eyebrow">07 · HOÀNG HÔN BÊN HỒ</p>
+        <h2 class="section-heading">Ánh Đèn Ước Nguyện<br /><em>Đầu Năm Mới</em></h2>
+        <div id="wish-stage" class="wish-stage" aria-live="polite">
+          <blockquote id="wish-quote" class="wish-quote"></blockquote>
+          <p id="wish-author" class="wish-author"></p>
+        </div>
+        <div id="wish-dots" class="wish-dots" aria-label="Chọn lời chúc"></div>
+      </article>
+    </section>
+
+    <!-- Chapter 08 — Giao Thừa Rực Rỡ: Đại Tiệc Pháo Hoa 2027 -->
+    <section class="chapter chapter--finale" data-chapter="7" id="ch-08">
+      <div id="finale-card" class="finale-card">
+        <p class="finale-calligraphy">Chúc Mừng Năm Mới 2027</p>
+        <h2 class="finale-heading">Kính Chúc Thầy Lê Trung Hiếu<br />An Khang Thịnh Vượng — Vạn Sự Như Ý</h2>
+        <p class="finale-sign">Kính tặng từ học trò · Xuân Đinh Mùi 2027</p>
+        <button id="replay-btn" class="replay-pill" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Xem Lại Hành Trình</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal (Chapter 05 gallery) -->
+  <div id="lightbox-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Xem tác phẩm nghệ thuật Tết" hidden>
+    <div class="modal-shell lightbox-shell">
+      <button id="lightbox-close" class="modal-close" type="button" aria-label="Đóng">×</button>
+      <button id="lightbox-prev" class="lightbox-nav prev" type="button" aria-label="Tác phẩm trước">‹</button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" src="" alt="" />
+        <figcaption>
+          <strong id="lightbox-title"></strong>
+          <span id="lightbox-desc"></span>
+        </figcaption>
+      </figure>
+      <button id="lightbox-next" class="lightbox-nav next" type="button" aria-label="Tác phẩm sau">›</button>
+    </div>
+  </div>
+
+  <!-- Lì Xì Poem Modal (Chapter 06) -->
+  <div id="lixi-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Lời chúc phong bao lì xì" hidden>
+    <div class="modal-shell lixi-shell">
+      <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+      <button id="lixi-close" class="modal-close" type="button" aria-label="Đóng">×</button>
+      <div class="lixi-modal-seal" id="lixi-seal">TRÍ</div>
+      <h3 class="lixi-modal-title" id="lixi-modal-title"></h3>
+      <div class="lixi-poem" id="lixi-poem"></div>
+      <p class="lixi-meaning" id="lixi-meaning"></p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
