@@ -15,8 +15,8 @@ function easeInOutQuad(t) {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
 
-function buildFallbackFlowerSheet() {
-  const size = 1024;
+function buildFallbackFlowerSheet(isMobile = false) {
+  const size = isMobile ? 512 : 1024;
   const cell = size / 3;
   const c = document.createElement('canvas');
   c.width = size;
@@ -68,7 +68,7 @@ export class OpeningReveal {
     this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
     this.dustCtx = dustCanvas.getContext('2d');
     this.bloomCtx = bloomCanvas.getContext('2d');
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
 
@@ -91,7 +91,7 @@ export class OpeningReveal {
 
   _resize() {
     this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     [this.dustCanvas, this.bloomCanvas].forEach((cv) => {
@@ -111,9 +111,9 @@ export class OpeningReveal {
       this.sheet = img;
     };
     img.onerror = () => {
-      this.sheet = buildFallbackFlowerSheet();
+      this.sheet = buildFallbackFlowerSheet(this.isMobile);
     };
-    img.src = 'assets/hoa-bung-no-sheet.png';
+    img.src = 'assets/hoa-bung-no-sheet.webp';
   }
 
   _initDust() {
@@ -226,6 +226,11 @@ export class OpeningReveal {
       this.overlay.style.opacity = '0';
       setTimeout(() => {
         this.dustActive = false;
+        this.dustCanvas.width = 0;
+        this.dustCanvas.height = 0;
+        this.bloomCanvas.width = 0;
+        this.bloomCanvas.height = 0;
+        this.sheet = null;
         this.overlay.classList.add('is-gone');
         window.removeEventListener('resize', this._onResize);
         if (this.onComplete) this.onComplete();
@@ -233,7 +238,7 @@ export class OpeningReveal {
       return;
     }
 
-    const src = this.sheet || buildFallbackFlowerSheet();
+    const src = this.sheet || buildFallbackFlowerSheet(this.isMobile);
     const isCanvas = src instanceof HTMLCanvasElement;
     const sw = (isCanvas ? src.width : src.naturalWidth || src.width) / 3;
     const sh = (isCanvas ? src.height : src.naturalHeight || src.height) / 3;
@@ -270,6 +275,9 @@ export class OpeningReveal {
         this.dustActive = false;
         cancelAnimationFrame(this.dustRaf);
         this.dustCtx.clearRect(0, 0, W, H);
+        // Free dust canvas GPU backing store immediately
+        this.dustCanvas.width = 0;
+        this.dustCanvas.height = 0;
         this.overlay.classList.add('is-transparent');
         if (this.onPeakReveal) this.onPeakReveal();
       }
@@ -336,6 +344,10 @@ export class OpeningReveal {
         this.bloomRaf = requestAnimationFrame(frame);
       } else {
         ctx.clearRect(0, 0, W, H);
+        // Release bloom canvas & sprite atlas memory right after reveal
+        this.bloomCanvas.width = 0;
+        this.bloomCanvas.height = 0;
+        this.sheet = null;
         this.overlay.classList.add('is-gone');
         window.removeEventListener('resize', this._onResize);
         if (this.onComplete) this.onComplete();

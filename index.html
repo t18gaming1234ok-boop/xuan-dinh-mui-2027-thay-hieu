@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
 
-  <link rel="preload" as="image" href="assets/thiep-mo-dau.png" />
-  <link rel="preload" as="image" href="assets/hoa-bung-no-sheet.png" />
+  <link rel="preload" as="image" href="assets/thiep-mo-dau.webp" />
+  <link rel="preload" as="image" href="assets/hoa-bung-no-sheet.webp" />
   <link rel="preload" as="image" href="assets/thay-hieu.jpg?v=9" />
 
-  <link rel="stylesheet" href="styles/main.css?v=10" />
+  <link rel="stylesheet" href="styles/main.css?v=12" />
 
   <script type="importmap">
     {
@@ -33,7 +33,7 @@
 
   <!-- WebGL Fallback Backdrop -->
   <div id="webgl-fallback" class="webgl-fallback" hidden>
-    <img src="assets/son-thuy-xuan.webp" alt="Phong cảnh sơn thủy mùa xuân" />
+    <img src="assets/son-thuy-xuan.webp" alt="Phong cảnh sơn thủy mùa xuân" loading="lazy" decoding="async" />
   </div>
 
   <!-- =================================================================
@@ -46,7 +46,7 @@
     <div id="envelope-stage" class="envelope-stage">
       <div class="envelope-aura" aria-hidden="true"></div>
       <button id="envelope-btn" class="envelope-btn" type="button" aria-label="Chạm vào phong thiệp để khai xuân 2027">
-        <img src="assets/thiep-mo-dau.png" alt="Phong thiệp chúc Tết đỏ son dát vàng" class="envelope-img" draggable="false" />
+        <img src="assets/thiep-mo-dau.webp" alt="Phong thiệp chúc Tết đỏ son dát vàng" class="envelope-img" draggable="false" />
         <span class="envelope-sheen" aria-hidden="true"></span>
       </button>
       <p class="opening-recipient">Kính gửi Thầy Lê Trung Hiếu</p>
@@ -110,7 +110,7 @@
   <main id="scroll-track" class="scroll-track">
     <!-- Chapter 01 — Khai Xuân Đinh Mùi 2027 -->
     <section class="chapter chapter--hero" data-chapter="0" id="ch-01">
-      <div class="chapter-card card-hero is-active">
+      <div class="chapter-card card-hero">
         <p class="eyebrow">XUÂN ĐINH MÙI · 2027</p>
         <h1 class="hero-heading">Kính Chúc Thầy Lê Trung Hiếu<br /><em>Một Năm Mới An Khang</em></h1>
         <p class="lead">
@@ -126,7 +126,7 @@
         <h2 class="section-heading">Người Thắp Sáng<br /><em>Ngọn Lửa Tri Thức</em></h2>
         <div class="portrait-row">
           <div class="portrait-frame">
-            <img src="assets/thay-hieu.jpg?v=9" alt="Chân dung Thầy Lê Trung Hiếu" />
+            <img src="assets/thay-hieu.jpg?v=9" alt="Chân dung Thầy Lê Trung Hiếu" loading="lazy" decoding="async" />
           </div>
           <div class="portrait-copy">
             <p class="body-copy">
@@ -147,7 +147,7 @@
         <p class="eyebrow">03 · BỨC CUỐN SƠN MÀI</p>
         <h2 class="section-heading">Tâm An Trí Sáng,<br /><em>Vạn Sự Hanh Thông</em></h2>
         <div class="calligraphy-preview">
-          <img src="assets/art-thu-phap.webp" alt="Thư pháp đầu năm trên giấy đỏ dát vàng" />
+          <img src="assets/art-thu-phap.webp" alt="Thư pháp đầu năm trên giấy đỏ dát vàng" loading="lazy" decoding="async" />
           <div class="couplet-block">
             <span>“Xuân đáo bình an tài lộc tiến</span>
             <span>Niên lai trí tuệ phúc duyên thâm”</span>
@@ -169,11 +169,11 @@
         </p>
         <div class="tilt-pair">
           <figure class="tilt-card" data-tilt>
-            <img src="assets/art-tra-sen.webp" alt="Bàn trà sen và bao lì xì ngày Tết" />
+            <img src="assets/art-tra-sen.webp" alt="Bàn trà sen và bao lì xì ngày Tết" loading="lazy" decoding="async" />
             <figcaption>Chén trà sen &amp; Lộc xuân</figcaption>
           </figure>
           <figure class="tilt-card" data-tilt>
-            <img src="assets/art-banh-chung.webp" alt="Bánh chưng xanh và mâm cỗ Tết truyền thống" />
+            <img src="assets/art-banh-chung.webp" alt="Bánh chưng xanh và mâm cỗ Tết truyền thống" loading="lazy" decoding="async" />
             <figcaption>Hương vị Bánh Chưng</figcaption>
           </figure>
         </div>
@@ -259,6 +259,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=11"></script>
+  <script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

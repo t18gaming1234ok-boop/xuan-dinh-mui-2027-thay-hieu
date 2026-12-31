@@ -7,12 +7,12 @@ export class TetAudioEngine {
   constructor(bgmSrc = 'assets/nhac-xuan.mp3', fwSrc = 'assets/phao-hoa.mp3') {
     this.audio = new Audio(bgmSrc);
     this.audio.loop = true;
-    this.audio.preload = 'auto';
+    this.audio.preload = 'metadata';
     this.audio.volume = 0;
 
     this.fwAudio = new Audio(fwSrc);
     this.fwAudio.loop = true;
-    this.fwAudio.preload = 'auto';
+    this.fwAudio.preload = 'none';
     this.fwAudio.volume = 0;
 
     this.baseBgmVol = 0.50;
@@ -60,17 +60,7 @@ export class TetAudioEngine {
     this.playOpenChime();
     this.hasStarted = true;
 
-    // Unlock fireworks MP3 element inside user gesture so Ch.08 autoplay never blocks!
-    this.fwAudio.volume = 0;
-    const fp = this.fwAudio.play();
-    if (fp && typeof fp.then === 'function') {
-      fp.then(() => {
-        if (!this.fwActive) this.fwAudio.pause();
-      }).catch(() => {});
-    } else if (!this.fwActive) {
-      this.fwAudio.pause();
-    }
-
+    // Play BGM cleanly on user gesture; defer fireworks MP3 download until Ch.08!
     this.audio.volume = 0;
     const p = this.audio.play();
     if (p && typeof p.then === 'function') {

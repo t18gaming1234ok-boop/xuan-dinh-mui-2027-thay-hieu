@@ -21,10 +21,12 @@ function makeLanternHaloTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function makeCalligraphyScrollTexture() {
+function makeCalligraphyScrollTexture(isMobile = false) {
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = 1536;
+  c.width = isMobile ? 512 : 1024;
+  c.height = isMobile ? 768 : 1536;
   const ctx = c.getContext('2d');
+  if (isMobile) ctx.scale(0.5, 0.5);
 
   const bg = ctx.createLinearGradient(0, 0, 1024, 1536);
   bg.addColorStop(0, '#B5261F');
@@ -80,13 +82,30 @@ function makeCalligraphyScrollTexture() {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  if (isMobile) {
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = 1;
+  } else {
+    tex.anisotropy = 4;
+  }
   return tex;
 }
 
-export function createPavilion(scene, textureLoader) {
+export function createPavilion(scene, textureLoader, { isMobile = false } = {}) {
   const root = new THREE.Group();
   root.name = 'ThuyDinhDiorama';
+
+  const applyTexOpts = (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    if (isMobile) {
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 1;
+    } else {
+      tex.anisotropy = 4;
+    }
+  };
 
   const tintMats = [];
   const loadWcMat = (url, alphaTest = 0.18) => {
@@ -97,8 +116,7 @@ export function createPavilion(scene, textureLoader) {
       side: THREE.DoubleSide
     });
     textureLoader.load(url, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      applyTexOpts(tex);
       mat.map = tex;
       mat.needsUpdate = true;
     });
@@ -109,7 +127,7 @@ export function createPavilion(scene, textureLoader) {
   // ── 1. Main Hand-Painted Watercolor Thủy Đình (open archway shows Thầy's portrait!) ──
   const pavW = 16.4;
   const pavH = pavW * (801 / 1008); // exact aspect ratio (~13.03m)
-  const pavMat = loadWcMat('assets/watercolor/wc-thuy-dinh.png', 0.22);
+  const pavMat = loadWcMat('assets/watercolor/wc-thuy-dinh.webp', 0.22);
   const pavMesh = new THREE.Mesh(new THREE.PlaneGeometry(pavW, pavH), pavMat);
   pavMesh.position.set(0, pavH * 0.5 - 0.12, 0);
   pavMesh.renderOrder = 2;
@@ -141,10 +159,10 @@ export function createPavilion(scene, textureLoader) {
     return { sp, mat: spMat, baseScale: sz, phase: i * 1.1 };
   });
 
-  // ── 3. Foreground Arched Red Wooden Bridge (wc-cau-go.png) ──
+  // ── 3. Foreground Arched Red Wooden Bridge (wc-cau-go.webp) ──
   const brW = 7.4;
   const brH = brW * (623 / 865); // ~5.33m
-  const brMat = loadWcMat('assets/watercolor/wc-cau-go.png', 0.22);
+  const brMat = loadWcMat('assets/watercolor/wc-cau-go.webp', 0.22);
   const brMesh = new THREE.Mesh(new THREE.PlaneGeometry(brW, brH), brMat);
   brMesh.position.set(0, brH * 0.5 - 0.85, 6.2);
   brMesh.renderOrder = 3;
@@ -152,16 +170,15 @@ export function createPavilion(scene, textureLoader) {
 
   // ── 4. Frameless Watercolor Portrait of Thầy Lê Trung Hiếu (inside open archway!) ──
   const thayW = 2.35;
-  const thayH = thayW * (1061 / 782);
+  const thayH = thayW * (720 / 531);
   const thayMat = new THREE.MeshBasicMaterial({
     color: '#D6CFC4',
     transparent: true,
     alphaTest: 0.04,
     side: THREE.DoubleSide
   });
-  textureLoader.load('assets/watercolor/wc-thay-hieu.png?v=9', (tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+  textureLoader.load('assets/watercolor/wc-thay-hieu.webp?v=12', (tex) => {
+    applyTexOpts(tex);
     thayMat.map = tex;
     thayMat.needsUpdate = true;
   });
@@ -181,7 +198,7 @@ export function createPavilion(scene, textureLoader) {
   scrollGroup.rotation.y = 0.12;
 
   const scrollMat = new THREE.MeshBasicMaterial({
-    map: makeCalligraphyScrollTexture(),
+    map: makeCalligraphyScrollTexture(isMobile),
     side: THREE.DoubleSide
   });
   tintMats.push(scrollMat);
@@ -205,8 +222,8 @@ export function createPavilion(scene, textureLoader) {
 
   // ── 6. Right Wing Watercolor Tet Feast (Bánh Chưng, Mứt Kẹo Tết, Mâm Ngũ Quả & Trà Sen!) ──
   const feastW = 3.65;
-  const feastH = feastW * (628 / 963);
-  const feastMat = loadWcMat('assets/watercolor/wc-mam-tet.png?v=9', 0.22);
+  const feastH = feastW * (501 / 768);
+  const feastMat = loadWcMat('assets/watercolor/wc-mam-tet.webp?v=12', 0.22);
   const feastMesh = new THREE.Mesh(new THREE.PlaneGeometry(feastW, feastH), feastMat);
   feastMesh.position.set(3.85, 2.15, 0.55);
   feastMesh.rotation.y = -0.08;

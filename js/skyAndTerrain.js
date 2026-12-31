@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // + PAINTERLY WATERCOLOR-WASH EMERALD-JADE POND SHADER
 // =====================================================================
 
-export function createSkyAndTerrain(scene, textureLoader) {
+export function createSkyAndTerrain(scene, textureLoader, { isMobile = false } = {}) {
   // ── 1. Atmospheric Sky Dome (Morning -> Sunset -> Starry Royal Indigo) ──
   const skyUniforms = {
     uZenith: { value: new THREE.Color('#CBE5F6') },
@@ -98,7 +98,10 @@ export function createSkyAndTerrain(scene, textureLoader) {
     `
   });
 
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), skyMat);
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(180, isMobile ? 24 : 48, isMobile ? 16 : 32),
+    skyMat
+  );
   skyDome.name = 'SkyDome';
   scene.add(skyDome);
 
@@ -111,21 +114,36 @@ export function createSkyAndTerrain(scene, textureLoader) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    if (isMobile) {
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 1;
+    }
     panoMaterials.forEach((m) => {
       m.uniforms.uMap.value = tex;
       m.needsUpdate = true;
     });
   });
   panoTex.colorSpace = THREE.SRGBColorSpace;
+  if (isMobile) {
+    panoTex.generateMipmaps = false;
+    panoTex.minFilter = THREE.LinearFilter;
+    panoTex.anisotropy = 1;
+  }
 
-  const layerConfigs = [
-    { radius: 74, height: 28, y: 11.2, arc: Math.PI * 1.18, rotY: Math.PI - (Math.PI * 1.18) / 2, opacity: 0.90, fogMix: 0.08 },
-    { radius: 96, height: 36, y: 14.5, arc: Math.PI * 1.42, rotY: Math.PI - (Math.PI * 1.42) / 2 + 0.22, opacity: 0.74, fogMix: 0.20 },
-    { radius: 120, height: 42, y: 17.5, arc: Math.PI * 1.68, rotY: Math.PI - (Math.PI * 1.68) / 2 - 0.16, opacity: 0.56, fogMix: 0.30 }
-  ];
+  const layerConfigs = isMobile
+    ? [
+        { radius: 74, height: 28, y: 11.2, arc: Math.PI * 1.18, rotY: Math.PI - (Math.PI * 1.18) / 2, opacity: 0.90, fogMix: 0.08 },
+        { radius: 96, height: 36, y: 14.5, arc: Math.PI * 1.42, rotY: Math.PI - (Math.PI * 1.42) / 2 + 0.22, opacity: 0.72, fogMix: 0.22 }
+      ]
+    : [
+        { radius: 74, height: 28, y: 11.2, arc: Math.PI * 1.18, rotY: Math.PI - (Math.PI * 1.18) / 2, opacity: 0.90, fogMix: 0.08 },
+        { radius: 96, height: 36, y: 14.5, arc: Math.PI * 1.42, rotY: Math.PI - (Math.PI * 1.42) / 2 + 0.22, opacity: 0.74, fogMix: 0.20 },
+        { radius: 120, height: 42, y: 17.5, arc: Math.PI * 1.68, rotY: Math.PI - (Math.PI * 1.68) / 2 - 0.16, opacity: 0.56, fogMix: 0.30 }
+      ];
 
   layerConfigs.forEach((cfg, idx) => {
-    const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius, cfg.height, 48, 1, true, cfg.rotY, cfg.arc);
+    const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius, cfg.height, isMobile ? 24 : 48, 1, true, cfg.rotY, cfg.arc);
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,

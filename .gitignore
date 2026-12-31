@@ -1,4 +1,6 @@
 assets/models/
+assets/*.png
+assets/watercolor/*.png
 qr-cards/
 qr-xuan-dinh-mui-2027.png
 .DS_Store

@@ -1475,13 +1475,37 @@ body.is-sunset .hud-music-pill {
   .card-gallery,
   .card-lixi {
     width: 100%;
-    padding: 18px 18px 20px;
+    padding: 20px 18px 18px;
     border-radius: 18px;
   }
 
+  .card-silk .eyebrow {
+    margin-bottom: 6px;
+    font-size: 0.68rem;
+  }
+
+  .card-silk .section-heading {
+    font-size: 1.28rem;
+    margin-bottom: 10px;
+  }
+
+  .card-silk .body-copy {
+    font-size: 0.84rem;
+    line-height: 1.54;
+  }
+
+  .card-silk .body-copy + .body-copy {
+    margin-top: 7px;
+  }
+
+  .card-silk .card-sign {
+    margin-top: 10px;
+    font-size: 1.08rem;
+  }
+
   .portrait-row {
-    grid-template-columns: 88px 1fr;
-    gap: 12px;
+    grid-template-columns: 74px 1fr;
+    gap: 11px;
   }
 
   .calligraphy-preview {

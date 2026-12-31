@@ -180,8 +180,9 @@ export class TetWorld {
     this._buildCurves();
 
     const loader = new THREE.TextureLoader();
-    this.sky = createSkyAndTerrain(this.scene, loader);
-    this.pavilion = createPavilion(this.scene, loader);
+    this.contextLost = false;
+    this.sky = createSkyAndTerrain(this.scene, loader, { isMobile: this.isMobile });
+    this.pavilion = createPavilion(this.scene, loader, { isMobile: this.isMobile });
     this.flora = createFloraAndProps(this.scene, loader, { isMobile: this.isMobile });
     this.fireworks = new FireworksSystem(this.scene, { isMobile: this.isMobile });
 
@@ -195,9 +196,7 @@ export class TetWorld {
       antialias: !this.isMobile,
       powerPreference: this.isMobile ? 'default' : 'high-performance'
     });
-    const ratio = this.isMobile
-      ? Math.min(window.devicePixelRatio || 1, 1.35)
-      : Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -376,9 +375,7 @@ export class TetWorld {
         this.isMobile = nextMobile;
         this._buildCurves();
       }
-      const ratio = this.isMobile
-        ? Math.min(window.devicePixelRatio || 1, 1.35)
-        : Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(w, h, false);
       if (this.composer) {
@@ -389,6 +386,15 @@ export class TetWorld {
       this.camera.updateProjectionMatrix();
     };
     window.addEventListener('resize', this._onResize);
+
+    // Graceful WebGL context-loss fallback so low-RAM phones never show a blank white screen
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+      const fb = document.getElementById('webgl-fallback');
+      if (fb) fb.hidden = false;
+      this.canvas.style.display = 'none';
+    }, false);
 
     window.addEventListener('pointermove', (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -419,6 +425,7 @@ export class TetWorld {
   }
 
   render(time, dt) {
+    if (this.contextLost) return;
     const safeDt = Math.min(dt, 0.05);
     const damp = this.reducedMotion ? 1 : (1 - Math.exp(-safeDt * 6.0));
     this.smoothProgress += (this.targetProgress - this.smoothProgress) * damp;

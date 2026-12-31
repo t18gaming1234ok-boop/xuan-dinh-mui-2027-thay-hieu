@@ -13,10 +13,12 @@ import { LIXI_ITEMS } from './chapters.js';
 // - 1,200 instanced falling watercolor petals + 32 glowing Hoa Đăng
 // =====================================================================
 
-function makeWatercolorLixiTexture(item) {
+function makeWatercolorLixiTexture(item, isMobile = false) {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 768;
+  c.width = isMobile ? 256 : 512;
+  c.height = isMobile ? 384 : 768;
   const ctx = c.getContext('2d');
+  if (isMobile) ctx.scale(0.5, 0.5);
 
   // Hand-painted vermilion watercolor paper gradient
   const g = ctx.createLinearGradient(0, 0, 512, 768);
@@ -86,11 +88,27 @@ function makeWatercolorLixiTexture(item) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  if (isMobile) {
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = 1;
+  } else {
+    tex.anisotropy = 4;
+  }
   return tex;
 }
 
 export function createFloraAndProps(scene, textureLoader, { isMobile = false } = {}) {
+  const applyTexOpts = (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    if (isMobile) {
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.anisotropy = 1;
+    } else {
+      tex.anisotropy = 4;
+    }
+  };
   const tintMats = [];
   const loadWcMat = (url, alphaTest = 0.22, transparent = false) => {
     const mat = new THREE.MeshBasicMaterial({
@@ -100,8 +118,7 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
       side: THREE.DoubleSide
     });
     textureLoader.load(url, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      applyTexOpts(tex);
       mat.map = tex;
       mat.needsUpdate = true;
     });
@@ -113,8 +130,8 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
   const branchGroup = new THREE.Group();
   branchGroup.name = 'BotanicalBranches';
   const branchPivots = [];
-  const maiMat = loadWcMat('assets/canh-mai-vang.png', 0.40);
-  const daoMat = loadWcMat('assets/canh-dao-hong.png', 0.40);
+  const maiMat = loadWcMat('assets/canh-mai-vang.webp', 0.40);
+  const daoMat = loadWcMat('assets/canh-dao-hong.webp', 0.40);
 
   const branchPlacements = [
     { mat: maiMat, pos: [-10.0, 6.2, 16.5], rotY: 0.14, rotZ: -0.04, w: 9.6, h: 7.2, phase: 0.0, pivotX: -0.45 },
@@ -139,11 +156,11 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
   });
   scene.add(branchGroup);
 
-  // ── 2. Potted Kumquats & Golden Chrysanthemums (wc-quat.png & wc-cuc.png) ──
+  // ── 2. Potted Kumquats & Golden Chrysanthemums (wc-quat.webp & wc-cuc.webp) ──
   const decorGroup = new THREE.Group();
   decorGroup.name = 'WatercolorPotsAndLife';
-  const quatMat = loadWcMat('assets/watercolor/wc-quat.png', 0.25);
-  const cucMat = loadWcMat('assets/watercolor/wc-cuc.png', 0.25);
+  const quatMat = loadWcMat('assets/watercolor/wc-quat.webp', 0.25);
+  const cucMat = loadWcMat('assets/watercolor/wc-cuc.webp', 0.25);
 
   const addCutout = (mat, w, h, x, y, z, rotY = 0, order = 3) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -164,25 +181,25 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
 
   // ── 3. Living Vietnamese Tết Festival Cutouts (well-spaced inside viewport!) ──
   // Left lakeside: Ông Đồ cho chữ (clear of family & Mai branch)
-  const ongDoMat = loadWcMat('assets/watercolor/wc-ong-do.png', 0.22);
+  const ongDoMat = loadWcMat('assets/watercolor/wc-ong-do.webp', 0.22);
   addCutout(ongDoMat, 4.4, 4.4 * (760 / 1070), -6.8, 0.0, 8.2, 0.12, 4);
 
   // Right lakeside: Đoàn Múa Lân + Trống Hội + Ông Địa (gentle joyful bounce!)
-  const muaLanMat = loadWcMat('assets/watercolor/wc-mua-lan.png', 0.22);
+  const muaLanMat = loadWcMat('assets/watercolor/wc-mua-lan.webp', 0.22);
   const muaLanMesh = addCutout(muaLanMat, 5.1, 5.1 * (742 / 1046), 6.9, 0.0, 9.0, -0.12, 4);
   const muaLanRestY = muaLanMesh.position.y;
 
   // Foreground-left bridge shore: Warm Vietnamese family & kids (feathered bottom fade!)
-  const giaDinhMat = loadWcMat('assets/watercolor/wc-gia-dinh.png', 0.05, true);
+  const giaDinhMat = loadWcMat('assets/watercolor/wc-gia-dinh.webp', 0.05, true);
   const giaDinhMesh = addCutout(giaDinhMat, 3.6, 3.6 * (814 / 776), -5.0, -0.12, 13.0, 0.14, 5);
   const giaDinhRestY = giaDinhMesh.position.y;
 
   scene.add(decorGroup);
 
-  // ── 4. 18 Floating Watercolor Lotus Clusters (wc-sen-0..3.png) ──
+  // ── 4. 18 Floating Watercolor Lotus Clusters (wc-sen-0..3.webp) ──
   const lotusGroup = new THREE.Group();
   lotusGroup.name = 'WatercolorLotuses';
-  const senMats = [0, 1, 2, 3].map((i) => loadWcMat(`assets/watercolor/wc-sen-${i}.png`, 0.24));
+  const senMats = [0, 1, 2, 3].map((i) => loadWcMat(`assets/watercolor/wc-sen-${i}.webp`, 0.24));
   const lotusCoords = [
     [-7.8, 4.8, 2.5], [-5.2, 7.6, 2.2], [-9.2, 1.8, 2.6], [-4.8, 1.2, 2.1],
     [ 7.6, 4.6, 2.6], [ 5.4, 7.2, 2.3], [ 9.4, 1.6, 2.4], [ 5.0, 1.4, 2.0],
@@ -199,12 +216,12 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
   });
   scene.add(lotusGroup);
 
-  // ── 5. Soaring Watercolor Chim Én Swallows (wc-en-0,1.png) ──
+  // ── 5. Soaring Watercolor Chim Én Swallows (wc-en-0,1.webp) ──
   const swallowGroup = new THREE.Group();
   swallowGroup.name = 'WatercolorSwallows';
   const enMats = [
-    loadWcMat('assets/watercolor/wc-en-0.png', 0.28),
-    loadWcMat('assets/watercolor/wc-en-1.png', 0.28)
+    loadWcMat('assets/watercolor/wc-en-0.webp', 0.28),
+    loadWcMat('assets/watercolor/wc-en-1.webp', 0.28)
   ];
   const SWALLOW_COUNT = isMobile ? 6 : 12;
   const swallows = [];
@@ -234,7 +251,7 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
   const lixiHitTargets = [];
 
   LIXI_ITEMS.forEach((item, idx) => {
-    const tex = makeWatercolorLixiTexture(item);
+    const tex = makeWatercolorLixiTexture(item, isMobile);
     const faceMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
     tintMats.push(faceMat);
 
@@ -295,8 +312,8 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
     uMap: { value: null },
     uTint: { value: new THREE.Color('#FFFBF0') }
   };
-  textureLoader.load('assets/canh-hoa-roi.png', (tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace;
+  textureLoader.load('assets/canh-hoa-roi.webp', (tex) => {
+    applyTexOpts(tex);
     petalUniforms.uMap.value = tex;
   });
 
