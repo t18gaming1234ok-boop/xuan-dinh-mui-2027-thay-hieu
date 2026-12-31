@@ -53,7 +53,7 @@ function buildFallbackFlowerSheet() {
 }
 
 export class OpeningReveal {
-  constructor({ overlay, dustCanvas, bloomCanvas, envelopeStage, envelopeBtn, bloomTitle, reducedMotion, onStart, onComplete }) {
+  constructor({ overlay, dustCanvas, bloomCanvas, envelopeStage, envelopeBtn, bloomTitle, reducedMotion, onStart, onPeakReveal, onComplete }) {
     this.overlay = overlay;
     this.dustCanvas = dustCanvas;
     this.bloomCanvas = bloomCanvas;
@@ -62,11 +62,13 @@ export class OpeningReveal {
     this.bloomTitle = bloomTitle;
     this.reducedMotion = reducedMotion;
     this.onStart = onStart;
+    this.onPeakReveal = onPeakReveal;
     this.onComplete = onComplete;
 
+    this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
     this.dustCtx = dustCanvas.getContext('2d');
     this.bloomCtx = bloomCanvas.getContext('2d');
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
 
@@ -88,7 +90,8 @@ export class OpeningReveal {
   }
 
   _resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     [this.dustCanvas, this.bloomCanvas].forEach((cv) => {
@@ -114,7 +117,7 @@ export class OpeningReveal {
   }
 
   _initDust() {
-    const count = 64;
+    const count = this.isMobile ? 24 : 64;
     this.dust = Array.from({ length: count }, () => ({
       x: Math.random() * this.width,
       y: Math.random() * this.height,
@@ -172,8 +175,8 @@ export class OpeningReveal {
     const W = this.width;
     const H = this.height;
     const maxR = Math.hypot(W, H) * 0.60;
-    const baseSize = Math.max(W, H) * 0.24;
-    const count = 88;
+    const baseSize = Math.max(W, H) * (this.isMobile ? 0.30 : 0.24);
+    const count = this.isMobile ? 46 : 88;
     const goldenAngle = 2.399963229728653;
 
     const flowers = [];
@@ -268,6 +271,7 @@ export class OpeningReveal {
         cancelAnimationFrame(this.dustRaf);
         this.dustCtx.clearRect(0, 0, W, H);
         this.overlay.classList.add('is-transparent');
+        if (this.onPeakReveal) this.onPeakReveal();
       }
 
       // Show golden calligraphy title during peak hold

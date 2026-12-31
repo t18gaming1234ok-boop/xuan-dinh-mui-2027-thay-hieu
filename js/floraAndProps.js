@@ -90,7 +90,7 @@ function makeWatercolorLixiTexture(item) {
   return tex;
 }
 
-export function createFloraAndProps(scene, textureLoader) {
+export function createFloraAndProps(scene, textureLoader, { isMobile = false } = {}) {
   const tintMats = [];
   const loadWcMat = (url, alphaTest = 0.22, transparent = false) => {
     const mat = new THREE.MeshBasicMaterial({
@@ -199,15 +199,16 @@ export function createFloraAndProps(scene, textureLoader) {
   });
   scene.add(lotusGroup);
 
-  // ── 5. 12 Soaring Watercolor Chim Én Swallows (wc-en-0,1.png) ──
+  // ── 5. Soaring Watercolor Chim Én Swallows (wc-en-0,1.png) ──
   const swallowGroup = new THREE.Group();
   swallowGroup.name = 'WatercolorSwallows';
   const enMats = [
     loadWcMat('assets/watercolor/wc-en-0.png', 0.28),
     loadWcMat('assets/watercolor/wc-en-1.png', 0.28)
   ];
+  const SWALLOW_COUNT = isMobile ? 6 : 12;
   const swallows = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < SWALLOW_COUNT; i++) {
     const dir = i % 2 === 0 ? 1 : -1;
     const mat = dir > 0 ? enMats[0] : enMats[1];
     const sz = 1.05 + Math.random() * 0.65;
@@ -285,9 +286,10 @@ export function createFloraAndProps(scene, textureLoader) {
   });
   scene.add(lixiGroup);
 
-  // ── 7. 1,200 Falling 3D Watercolor Petals (canh-hoa-roi.png) ──
-  const PETAL_COUNT = 1200;
-  const petalGeo = new THREE.PlaneGeometry(0.18, 0.18);
+  // ── 7. Falling 3D Watercolor Petals (canh-hoa-roi.png) ──
+  const PETAL_COUNT = isMobile ? 320 : 1200;
+  const petalSize = isMobile ? 0.22 : 0.18;
+  const petalGeo = new THREE.PlaneGeometry(petalSize, petalSize);
   const uvOffsets = new Float32Array(PETAL_COUNT * 2);
   const petalUniforms = {
     uMap: { value: null },
@@ -370,10 +372,11 @@ export function createFloraAndProps(scene, textureLoader) {
   });
   const hdCoreMat = new THREE.MeshBasicMaterial({ color: '#FFF0B2' });
 
+  const HOADANG_COUNT = isMobile ? 14 : 32;
   const hdItems = [];
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < HOADANG_COUNT; i++) {
     const g = new THREE.Group();
-    const angle = (i / 32) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+    const angle = (i / HOADANG_COUNT) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
     const rad = 6.2 + Math.random() * 14.0;
     let hx = Math.cos(angle) * rad;
     let hz = Math.sin(angle) * rad + 7.5;
@@ -397,6 +400,7 @@ export function createFloraAndProps(scene, textureLoader) {
   scene.add(hoaDangGroup);
 
   const dummy = new THREE.Object3D();
+  const tmpScale = new THREE.Vector3();
 
   return {
     lixiHitTargets,
@@ -464,7 +468,8 @@ export function createFloraAndProps(scene, textureLoader) {
       lixiGroup.visible = showLixi > 0.03;
       lixiMeshes.forEach((l) => {
         const sc = (l.hovered ? 1.15 : 1.0) * (0.65 + showLixi * 0.35);
-        l.holder.scale.lerp(new THREE.Vector3(sc, sc, sc), Math.min(1, dt * 8));
+        tmpScale.set(sc, sc, sc);
+        l.holder.scale.lerp(tmpScale, Math.min(1, dt * 8));
         l.holder.position.y = l.baseY + Math.sin(time * 1.35 + l.phase) * 0.08 + (l.hovered ? 0.14 : 0);
         if (!reducedMotion) {
           l.card.rotation.z = Math.sin(time * 0.9 + l.phase) * 0.04;

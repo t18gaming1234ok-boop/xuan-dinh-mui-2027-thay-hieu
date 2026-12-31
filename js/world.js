@@ -152,7 +152,7 @@ export class TetWorld {
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.isMobile = this.width < 820;
+    this.isMobile = this.width < 820 || window.matchMedia('(pointer: coarse)').matches;
 
     // Scroll state: targetProgress exact from native scroll, smoothProgress damped for cinema
     this.targetProgress = 0;
@@ -182,8 +182,8 @@ export class TetWorld {
     const loader = new THREE.TextureLoader();
     this.sky = createSkyAndTerrain(this.scene, loader);
     this.pavilion = createPavilion(this.scene, loader);
-    this.flora = createFloraAndProps(this.scene, loader);
-    this.fireworks = new FireworksSystem(this.scene);
+    this.flora = createFloraAndProps(this.scene, loader, { isMobile: this.isMobile });
+    this.fireworks = new FireworksSystem(this.scene, { isMobile: this.isMobile });
 
     this._bindEvents();
     this.updateCamera(0, true);
@@ -192,17 +192,19 @@ export class TetWorld {
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
-      powerPreference: 'high-performance'
+      antialias: !this.isMobile,
+      powerPreference: this.isMobile ? 'default' : 'high-performance'
     });
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.35)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = MOOD_MORNING.exposure;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Watercolor diorama pieces use MeshBasicMaterial, so shadow mapping is unused GPU overhead
+    this.renderer.shadowMap.enabled = false;
 
     this.scene = new THREE.Scene();
     this.scene.background = MOOD_MORNING.skyHorizon.clone();
@@ -210,41 +212,38 @@ export class TetWorld {
 
     this.camera = new THREE.PerspectiveCamera(44, this.width / this.height, 0.2, 260);
 
-    // RoomEnvironment PMREM for rich PBR brass & ironwood sheen
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRT.texture;
-    pmrem.dispose();
+    this.envRT = null;
+    this.composer = null;
+    this.bloomPass = null;
 
-    // Subtle luxury post-processing: RenderPass + UnrealBloomPass + OutputPass
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(this.width, this.height);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (!this.isMobile) {
+      // RoomEnvironment PMREM for rich PBR brass & ironwood sheen on desktop
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      this.scene.environment = this.envRT.texture;
+      pmrem.dispose();
 
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(this.width, this.height),
-      0.42, // strength
-      0.55, // radius
-      0.84  // threshold
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
+      // Subtle luxury post-processing: RenderPass + UnrealBloomPass + OutputPass
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.setPixelRatio(ratio);
+      this.composer.setSize(this.width, this.height);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(this.width, this.height),
+        0.42, // strength
+        0.55, // radius
+        0.84  // threshold
+      );
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+    }
   }
 
   _initLighting() {
     this.sunLight = new THREE.DirectionalLight('#FFF2D6', MOOD_MORNING.sunIntensity);
     this.sunLight.position.set(-14, 18, 12);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
-    this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 55;
-    const d = 16;
-    this.sunLight.shadow.camera.left = -d;
-    this.sunLight.shadow.camera.right = d;
-    this.sunLight.shadow.camera.top = d;
-    this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.castShadow = false;
     this.scene.add(this.sunLight);
 
     this.hemiLight = new THREE.HemisphereLight('#FFEBE0', '#B86B4B', MOOD_MORNING.hemiIntensity);
@@ -305,8 +304,10 @@ export class TetWorld {
     // Show floating 4 Lì Xì cleanly around Chapter 06 (progress ~0.714) so Ch.01 & Ch.08 stay unobstructed!
     const dLixi = Math.abs(p - 5 / 7);
     this.mood.lixiAlpha = Math.max(0, Math.min(1, 1 - (dLixi - 0.06) / 0.11));
-    // Slightly boost bloom softly for glowing lanterns & cinema fireworks at night
-    this.bloomPass.strength = 0.34 + this.mood.starAlpha * 0.22;
+    // Slightly boost bloom softly for glowing lanterns & cinema fireworks at night (desktop)
+    if (this.bloomPass) {
+      this.bloomPass.strength = 0.34 + this.mood.starAlpha * 0.22;
+    }
   }
 
   updateCamera(p, snap = false) {
@@ -368,18 +369,22 @@ export class TetWorld {
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (w <= 0 || h <= 0) return;
-      const nextMobile = w < 820;
+      const nextMobile = w < 820 || window.matchMedia('(pointer: coarse)').matches;
       this.width = w;
       this.height = h;
       if (nextMobile !== this.isMobile) {
         this.isMobile = nextMobile;
         this._buildCurves();
       }
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = this.isMobile
+        ? Math.min(window.devicePixelRatio || 1, 1.35)
+        : Math.min(window.devicePixelRatio || 1, 2);
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(w, h, false);
-      this.composer.setPixelRatio(ratio);
-      this.composer.setSize(w, h);
+      if (this.composer) {
+        this.composer.setPixelRatio(ratio);
+        this.composer.setSize(w, h);
+      }
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
     };
@@ -426,6 +431,10 @@ export class TetWorld {
     this.pavilion.update(time, this.mood);
     this.flora.update(time, safeDt, this.mood, this.reducedMotion);
 
-    this.composer.render();
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 }

@@ -9,6 +9,7 @@ import { TetWorld } from './world.js';
 // =====================================================================
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isTouchMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
 const audioEngine = new TetAudioEngine('assets/nhac-xuan.mp3', 'assets/phao-hoa.mp3');
 
 const hud = document.getElementById('hud');
@@ -23,6 +24,7 @@ const chapterCards = Array.from(document.querySelectorAll('.chapter-card'));
 let lenis = null;
 let world = null;
 let isRevealed = false;
+let renderWorld = false;
 let currentChapter = 0;
 let finaleTimer = 0;
 let activeLightboxIdx = 0;
@@ -280,9 +282,9 @@ window.addEventListener('resize', () => {
   syncChapterUI(st.y, st.progress, st.chapter);
 });
 
-// ── Lenis Smooth Scroll Setup (disabled for reduced motion) ──
+// ── Lenis Smooth Scroll Setup (native hardware scroll on touch/mobile & reduced motion) ──
 function initScrollEngine() {
-  if (!reducedMotion) {
+  if (!reducedMotion && !isTouchMobile) {
     lenis = new Lenis({
       duration: 1.25,
       smoothWheel: true,
@@ -332,7 +334,10 @@ function syncChapterUI(y, progress, chapter) {
   }
 }
 
-// ── Main Render Loop (pauses cleanly when tab is hidden) ──
+// Warm up 1 initial frame so the sunlit 3D scene is ready the instant flowers part
+if (world) world.render(0, 0.016);
+
+// ── Main Render Loop (pauses cleanly when tab is hidden or under opaque opening) ──
 let lastNow = performance.now();
 let elapsed = 0;
 
@@ -341,7 +346,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
   lastNow = now;
 
-  if (!document.hidden) {
+  if (!document.hidden && renderWorld) {
     elapsed += dt;
     const { y, progress, chapter } = getScrollState();
     syncChapterUI(y, progress, chapter);
@@ -364,7 +369,11 @@ new OpeningReveal({
     audioEngine.startWithFade();
     syncMusicUI(true);
   },
+  onPeakReveal: () => {
+    renderWorld = true;
+  },
   onComplete: () => {
+    renderWorld = true;
     isRevealed = true;
     document.body.classList.remove('is-locked');
     initScrollEngine();

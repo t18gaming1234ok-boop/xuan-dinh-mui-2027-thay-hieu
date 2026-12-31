@@ -37,14 +37,18 @@ const PALETTES = [
 ];
 
 export class FireworksSystem {
-  constructor(scene) {
+  constructor(scene, { isMobile = false } = {}) {
     this.scene = scene;
+    this.isMobile = isMobile;
     this.active = false;
     this.spawnTimer = 0.2;
     this.burstCount = 0;
     this.waveCount = 0;
+    this.hasAliveSparks = false;
 
-    this.MAX_SPARKS = 6500;
+    this.MAX_SPARKS = isMobile ? 2400 : 6500;
+    this.burstScale = isMobile ? 0.55 : 1.0;
+    this._tmpColor = new THREE.Color();
     this.sparks = [];
     this.rockets = [];
     this.secondaryBursts = [];
@@ -75,7 +79,7 @@ export class FireworksSystem {
     this.geo.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
 
     this.mat = new THREE.PointsMaterial({
-      size: 0.68,
+      size: isMobile ? 0.86 : 0.68,
       map: sparkTex,
       vertexColors: true,
       transparent: true,
@@ -86,6 +90,7 @@ export class FireworksSystem {
     });
     this.points = new THREE.Points(this.geo, this.mat);
     this.points.frustumCulled = false;
+    this.points.visible = false;
     scene.add(this.points);
 
     // Rich shimmering reflection streaks on royal indigo lake
@@ -93,7 +98,7 @@ export class FireworksSystem {
     this.reflGeo.setAttribute('position', new THREE.BufferAttribute(this.reflPositions, 3));
     this.reflGeo.setAttribute('color', new THREE.BufferAttribute(this.reflColors, 3));
     this.reflMat = new THREE.PointsMaterial({
-      size: 0.96,
+      size: isMobile ? 1.15 : 0.96,
       map: sparkTex,
       vertexColors: true,
       transparent: true,
@@ -104,6 +109,7 @@ export class FireworksSystem {
     });
     this.reflPoints = new THREE.Points(this.reflGeo, this.reflMat);
     this.reflPoints.frustumCulled = false;
+    this.reflPoints.visible = false;
     scene.add(this.reflPoints);
 
     // Three dynamic burst PointLights bathing watercolor eaves & mist
@@ -136,8 +142,9 @@ export class FireworksSystem {
 
   _spawnSpark(x, y, z, vx, vy, vz, colorHex, maxLife, drag = 0.962, gravity = 3.0, strobe = false) {
     const s = this._allocSpark();
-    const c = new THREE.Color(colorHex);
+    const c = this._tmpColor.set(colorHex);
     s.alive = true;
+    this.hasAliveSparks = true;
     s.x = x; s.y = y; s.z = z;
     s.vx = vx; s.vy = vy; s.vz = vz;
     s.life = 0;
@@ -181,8 +188,9 @@ export class FireworksSystem {
     const { x, y, z, palette } = rocket;
     const style = palette.style;
 
+    const sc = this.burstScale;
     if (style === 'chrys') {
-      const count = 240;
+      const count = Math.round(240 * sc);
       for (let i = 0; i < count; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
@@ -197,7 +205,7 @@ export class FireworksSystem {
         );
       }
     } else if (style === 'willow') {
-      const count = 225;
+      const count = Math.round(225 * sc);
       for (let i = 0; i < count; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
@@ -212,11 +220,12 @@ export class FireworksSystem {
         );
       }
     } else if (style === 'peony') {
-      const count = 215;
+      const count = Math.round(215 * sc);
+      const innerCutoff = Math.round(75 * sc);
       for (let i = 0; i < count; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const outer = i > 75;
+        const outer = i > innerCutoff;
         const speed = outer ? (8.6 + Math.random() * 2.8) : (3.6 + Math.random() * 2.0);
         this._spawnSpark(
           x, y, z,
@@ -229,7 +238,8 @@ export class FireworksSystem {
       }
     } else if (style === 'brocade') {
       // Outer amber-gold crown + delayed secondary inner burst!
-      for (let i = 0; i < 165; i++) {
+      const outerCount = Math.round(165 * sc);
+      for (let i = 0; i < outerCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         const speed = 8.4 + Math.random() * 3.4;
@@ -249,21 +259,22 @@ export class FireworksSystem {
       });
     } else if (style === 'palm') {
       // 9 arching thick golden palm fronds
-      const fronds = 9;
+      const fronds = this.isMobile ? 7 : 9;
+      const perFrond = this.isMobile ? 14 : 20;
       for (let f = 0; f < fronds; f++) {
         const theta = (f / fronds) * Math.PI * 2 + Math.random() * 0.15;
         const elev = 0.25 + Math.random() * 0.65;
         const baseVx = Math.cos(theta) * Math.cos(elev) * 10.5;
         const baseVy = Math.sin(elev) * 9.5 + 3.2;
         const baseVz = Math.sin(theta) * Math.cos(elev) * 7.5;
-        for (let k = 0; k < 20; k++) {
-          const frac = 0.45 + (k / 20) * 0.68;
+        for (let k = 0; k < perFrond; k++) {
+          const frac = 0.45 + (k / perFrond) * 0.68;
           this._spawnSpark(
             x, y, z,
             baseVx * frac + (Math.random() - 0.5) * 0.9,
             baseVy * frac + (Math.random() - 0.5) * 0.9,
             baseVz * frac + (Math.random() - 0.5) * 0.9,
-            k > 14 ? palette.secondary : palette.primary,
+            k > perFrond * 0.7 ? palette.secondary : palette.primary,
             1.85 + Math.random() * 0.65, 0.946, 4.1, k % 3 === 0
           );
         }
@@ -273,8 +284,9 @@ export class FireworksSystem {
       const tilt = (Math.random() - 0.5) * 0.65;
       const cosT = Math.cos(tilt);
       const sinT = Math.sin(tilt);
-      for (let i = 0; i < 120; i++) {
-        const a = (i / 120) * Math.PI * 2;
+      const ringCount = Math.round(120 * sc);
+      for (let i = 0; i < ringCount; i++) {
+        const a = (i / ringCount) * Math.PI * 2;
         const sp = 9.2 + (Math.random() - 0.5) * 1.1;
         const rx = Math.cos(a) * sp;
         const ry = Math.sin(a) * sp;
@@ -287,7 +299,8 @@ export class FireworksSystem {
           1.8 + Math.random() * 0.55, 0.958, 2.4, i % 4 === 0
         );
       }
-      for (let i = 0; i < 45; i++) {
+      const coreCount = Math.round(45 * sc);
+      for (let i = 0; i < coreCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         const sp = 2.6 + Math.random() * 1.6;
@@ -317,6 +330,11 @@ export class FireworksSystem {
   }
 
   update(dt, time, reducedMotion) {
+    // Zero idle overhead when outside Chapter 08 and no sparks are alive
+    if (!this.active && this.rockets.length === 0 && this.secondaryBursts.length === 0 && !this.hasAliveSparks && this.flashInfo.intensity <= 0) {
+      return this.flashInfo;
+    }
+
     if (this.active) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
@@ -334,11 +352,12 @@ export class FireworksSystem {
     }
 
     // Delayed double-break inner bursts
+    const secCount = Math.round(110 * this.burstScale);
     for (let i = this.secondaryBursts.length - 1; i >= 0; i--) {
       const sb = this.secondaryBursts[i];
       sb.delay -= dt;
       if (sb.delay <= 0) {
-        for (let k = 0; k < 110; k++) {
+        for (let k = 0; k < secCount; k++) {
           const theta = Math.random() * Math.PI * 2;
           const phi = Math.acos(2 * Math.random() - 1);
           const speed = 4.2 + Math.random() * 2.8;
@@ -383,6 +402,7 @@ export class FireworksSystem {
     const rPos = this.reflPositions;
     const rCol = this.reflColors;
     const dt60 = dt * 60;
+    let aliveAny = false;
 
     for (let i = 0; i < this.MAX_SPARKS; i++) {
       const s = this.sparks[i];
@@ -399,6 +419,7 @@ export class FireworksSystem {
         rPos[i3 + 1] = -999;
         continue;
       }
+      aliveAny = true;
 
       const dFactor = Math.pow(s.drag, dt60);
       s.vx *= dFactor;
@@ -428,6 +449,10 @@ export class FireworksSystem {
       rCol[i3 + 1] = s.g * fade * 0.78;
       rCol[i3 + 2] = s.b * fade * 0.78;
     }
+
+    this.hasAliveSparks = aliveAny;
+    this.points.visible = aliveAny;
+    this.reflPoints.visible = aliveAny;
 
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.color.needsUpdate = true;
