@@ -8,6 +8,17 @@ import { TetWorld } from './world.js';
 // MAIN ORCHESTRATOR: Lenis 1.1.13 + TetWorld + Opening Reveal + UI
 // =====================================================================
 
+// Disable browser scroll restoration so reloading ALWAYS opens at Chapter 01
+if ('scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+}
+if (window.location.hash) {
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+window.scrollTo(0, 0);
+document.documentElement.scrollTop = 0;
+document.body.scrollTop = 0;
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouchMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
 const audioEngine = new TetAudioEngine('assets/nhac-xuan.mp3', 'assets/phao-hoa.mp3');
@@ -334,7 +345,32 @@ function syncChapterUI(y, progress, chapter) {
   }
 }
 
+function resetToChapterOne() {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+  if (world) {
+    world.targetProgress = 0;
+    world.smoothProgress = 0;
+    world.setScrollProgress(0, 0);
+    world.updateMood(0);
+    world.updateCamera(0, true);
+  }
+  currentChapter = 0;
+  railDots.forEach((d, idx) => d.classList.toggle('is-active', idx === 0));
+  chapterCards.forEach((card, idx) => card.classList.toggle('is-active', idx === 0));
+  finaleCard.classList.remove('is-revealed');
+  document.body.classList.remove('is-sunset', 'is-night');
+  if (scrollCue) scrollCue.classList.remove('is-hidden');
+}
+
+window.addEventListener('pageshow', () => {
+  if (!isRevealed) resetToChapterOne();
+});
+
 // Warm up 1 initial frame so the sunlit 3D scene is ready the instant flowers part
+resetToChapterOne();
 if (world) world.render(0, 0.016);
 
 // ── Main Render Loop (pauses cleanly when tab is hidden or under opaque opening) ──
@@ -370,6 +406,7 @@ new OpeningReveal({
     syncMusicUI(true);
   },
   onPeakReveal: () => {
+    resetToChapterOne();
     renderWorld = true;
   },
   onComplete: () => {
@@ -378,9 +415,8 @@ new OpeningReveal({
     document.body.classList.remove('is-locked');
     initScrollEngine();
     if (lenis) lenis.resize();
+    resetToChapterOne();
     hud.classList.remove('is-hidden');
-    chapterCards[0].classList.add('is-active');
-    const st = getScrollState();
-    syncChapterUI(st.y, st.progress, st.chapter);
+    requestAnimationFrame(() => resetToChapterOne());
   }
 });
