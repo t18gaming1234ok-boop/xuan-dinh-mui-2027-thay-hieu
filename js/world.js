@@ -144,6 +144,10 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+const isIOSDevice = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 export class TetWorld {
   constructor(canvas, { reducedMotion = false, onLixiClick = null } = {}) {
     this.canvas = canvas;
@@ -152,6 +156,7 @@ export class TetWorld {
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
+    this.isIOS = isIOSDevice();
     this.isMobile = this.width < 820 || window.matchMedia('(pointer: coarse)').matches;
 
     // Scroll state: targetProgress exact from native scroll, smoothProgress damped for cinema
@@ -193,10 +198,12 @@ export class TetWorld {
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: !this.isMobile,
+      antialias: true,
       powerPreference: this.isMobile ? 'default' : 'high-performance'
     });
-    const ratio = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, this.isIOS ? 1.5 : 1.75)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -375,7 +382,9 @@ export class TetWorld {
         this.isMobile = nextMobile;
         this._buildCurves();
       }
-      const ratio = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = this.isMobile
+        ? Math.min(window.devicePixelRatio || 1, this.isIOS ? 1.5 : 1.75)
+        : Math.min(window.devicePixelRatio || 1, 2);
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(w, h, false);
       if (this.composer) {
@@ -387,13 +396,20 @@ export class TetWorld {
     };
     window.addEventListener('resize', this._onResize);
 
-    // Graceful WebGL context-loss fallback so low-RAM phones never show a blank white screen
+    // Graceful WebGL context-loss fallback & recovery so low-RAM phones never show a blank white screen
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.contextLost = true;
       const fb = document.getElementById('webgl-fallback');
       if (fb) fb.hidden = false;
       this.canvas.style.display = 'none';
+    }, false);
+
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      const fb = document.getElementById('webgl-fallback');
+      if (fb) fb.hidden = true;
+      this.canvas.style.display = 'block';
     }, false);
 
     window.addEventListener('pointermove', (e) => {

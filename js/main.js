@@ -29,6 +29,7 @@ const musicBtn = document.getElementById('music-toggle');
 const scrollCue = document.getElementById('scroll-cue');
 const finaleCard = document.getElementById('finale-card');
 const replayBtn = document.getElementById('replay-btn');
+const scrollTrack = document.getElementById('scroll-track');
 const chapterSections = Array.from(document.querySelectorAll('.chapter'));
 const chapterCards = Array.from(document.querySelectorAll('.chapter-card'));
 
@@ -280,6 +281,7 @@ try {
     reducedMotion,
     onLixiClick: (idx) => openLixiModal(idx)
   });
+  window.__tetDebug = { world, audioEngine };
 } catch (err) {
   console.warn('WebGL fallback active:', err);
   document.getElementById('scene-canvas').style.display = 'none';
@@ -305,12 +307,30 @@ function initScrollEngine() {
 }
 
 function getScrollState() {
-  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const y = window.scrollY || window.pageYOffset || 0;
+  // Immune to iOS Safari / WKWebView scroll-container quirks (window.scrollY can read 0)
+  const trackRect = scrollTrack ? scrollTrack.getBoundingClientRect() : null;
+  const trackOffset = trackRect ? Math.max(0, -trackRect.top) : 0;
+  const y = Math.max(
+    trackOffset,
+    window.scrollY || 0,
+    window.pageYOffset || 0,
+    document.documentElement.scrollTop || 0,
+    document.body.scrollTop || 0
+  );
+  const totalH = scrollTrack ? scrollTrack.offsetHeight : document.documentElement.scrollHeight;
+  const maxScroll = Math.max(1, totalH - window.innerHeight);
   const progress = Math.max(0, Math.min(1, y / maxScroll));
   const chapter = Math.min(CHAPTERS.length - 1, Math.max(0, Math.round(progress * (CHAPTERS.length - 1))));
   return { y, progress, chapter };
 }
+
+const onPassiveScroll = () => {
+  if (!isRevealed) return;
+  const st = getScrollState();
+  syncChapterUI(st.y, st.progress, st.chapter);
+};
+window.addEventListener('scroll', onPassiveScroll, { passive: true });
+document.addEventListener('scroll', onPassiveScroll, { passive: true });
 
 function syncChapterUI(y, progress, chapter) {
   if (world) world.setScrollProgress(progress, chapter);
@@ -345,7 +365,7 @@ function syncChapterUI(y, progress, chapter) {
   }
 }
 
-function resetToChapterOne() {
+function resetToChapterOne(showHeroCard = isRevealed) {
   window.scrollTo(0, 0);
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
@@ -359,18 +379,20 @@ function resetToChapterOne() {
   }
   currentChapter = 0;
   railDots.forEach((d, idx) => d.classList.toggle('is-active', idx === 0));
-  chapterCards.forEach((card, idx) => card.classList.toggle('is-active', idx === 0));
+  chapterCards.forEach((card, idx) => {
+    card.classList.toggle('is-active', showHeroCard && idx === 0);
+  });
   finaleCard.classList.remove('is-revealed');
   document.body.classList.remove('is-sunset', 'is-night');
   if (scrollCue) scrollCue.classList.remove('is-hidden');
 }
 
 window.addEventListener('pageshow', () => {
-  if (!isRevealed) resetToChapterOne();
+  if (!isRevealed) resetToChapterOne(false);
 });
 
 // Warm up 1 initial frame so the sunlit 3D scene is ready the instant flowers part
-resetToChapterOne();
+resetToChapterOne(false);
 if (world) world.render(0, 0.016);
 
 // ── Main Render Loop (pauses cleanly when tab is hidden or under opaque opening) ──
@@ -406,7 +428,7 @@ new OpeningReveal({
     syncMusicUI(true);
   },
   onPeakReveal: () => {
-    resetToChapterOne();
+    resetToChapterOne(false);
     renderWorld = true;
   },
   onComplete: () => {
@@ -415,8 +437,8 @@ new OpeningReveal({
     document.body.classList.remove('is-locked');
     initScrollEngine();
     if (lenis) lenis.resize();
-    resetToChapterOne();
+    resetToChapterOne(true);
     hud.classList.remove('is-hidden');
-    requestAnimationFrame(() => resetToChapterOne());
+    requestAnimationFrame(() => resetToChapterOne(true));
   }
 });

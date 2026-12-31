@@ -66,9 +66,13 @@ export class OpeningReveal {
     this.onComplete = onComplete;
 
     this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
+    this.isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     this.dustCtx = dustCanvas.getContext('2d');
     this.bloomCtx = bloomCanvas.getContext('2d');
-    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, this.isIOS ? 1.5 : 1.75)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
 
@@ -91,7 +95,9 @@ export class OpeningReveal {
 
   _resize() {
     this.isMobile = window.innerWidth < 820 || window.matchMedia('(pointer: coarse)').matches;
-    this.dpr = this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = this.isMobile
+      ? Math.min(window.devicePixelRatio || 1, this.isIOS ? 1.5 : 1.75)
+      : Math.min(window.devicePixelRatio || 1, 2);
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     [this.dustCanvas, this.bloomCanvas].forEach((cv) => {
@@ -175,8 +181,8 @@ export class OpeningReveal {
     const W = this.width;
     const H = this.height;
     const maxR = Math.hypot(W, H) * 0.60;
-    const baseSize = Math.max(W, H) * (this.isMobile ? 0.30 : 0.24);
-    const count = this.isMobile ? 46 : 88;
+    const baseSize = Math.max(W, H) * (this.isMobile ? 0.28 : 0.24);
+    const count = this.isMobile ? 64 : 88;
     const goldenAngle = 2.399963229728653;
 
     const flowers = [];

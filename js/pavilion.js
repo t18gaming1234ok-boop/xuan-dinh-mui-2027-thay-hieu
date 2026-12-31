@@ -21,12 +21,11 @@ function makeLanternHaloTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function makeCalligraphyScrollTexture(isMobile = false) {
+function makeCalligraphyScrollTexture() {
   const c = document.createElement('canvas');
-  c.width = isMobile ? 512 : 1024;
-  c.height = isMobile ? 768 : 1536;
+  c.width = 1024;
+  c.height = 1536;
   const ctx = c.getContext('2d');
-  if (isMobile) ctx.scale(0.5, 0.5);
 
   const bg = ctx.createLinearGradient(0, 0, 1024, 1536);
   bg.addColorStop(0, '#B5261F');
@@ -82,13 +81,7 @@ function makeCalligraphyScrollTexture(isMobile = false) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  if (isMobile) {
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
-    tex.anisotropy = 1;
-  } else {
-    tex.anisotropy = 4;
-  }
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -98,13 +91,7 @@ export function createPavilion(scene, textureLoader, { isMobile = false } = {}) 
 
   const applyTexOpts = (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
-    if (isMobile) {
-      tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
-      tex.anisotropy = 1;
-    } else {
-      tex.anisotropy = 4;
-    }
+    tex.anisotropy = isMobile ? 2 : 4;
   };
 
   const tintMats = [];
@@ -170,14 +157,14 @@ export function createPavilion(scene, textureLoader, { isMobile = false } = {}) 
 
   // ── 4. Frameless Watercolor Portrait of Thầy Lê Trung Hiếu (inside open archway!) ──
   const thayW = 2.35;
-  const thayH = thayW * (720 / 531);
+  const thayH = thayW * (1061 / 782);
   const thayMat = new THREE.MeshBasicMaterial({
     color: '#D6CFC4',
     transparent: true,
     alphaTest: 0.04,
     side: THREE.DoubleSide
   });
-  textureLoader.load('assets/watercolor/wc-thay-hieu.webp?v=12', (tex) => {
+  textureLoader.load('assets/watercolor/wc-thay-hieu.webp?v=13', (tex) => {
     applyTexOpts(tex);
     thayMat.map = tex;
     thayMat.needsUpdate = true;
@@ -198,7 +185,7 @@ export function createPavilion(scene, textureLoader, { isMobile = false } = {}) 
   scrollGroup.rotation.y = 0.12;
 
   const scrollMat = new THREE.MeshBasicMaterial({
-    map: makeCalligraphyScrollTexture(isMobile),
+    map: makeCalligraphyScrollTexture(),
     side: THREE.DoubleSide
   });
   tintMats.push(scrollMat);
@@ -222,8 +209,8 @@ export function createPavilion(scene, textureLoader, { isMobile = false } = {}) 
 
   // ── 6. Right Wing Watercolor Tet Feast (Bánh Chưng, Mứt Kẹo Tết, Mâm Ngũ Quả & Trà Sen!) ──
   const feastW = 3.65;
-  const feastH = feastW * (501 / 768);
-  const feastMat = loadWcMat('assets/watercolor/wc-mam-tet.webp?v=12', 0.22);
+  const feastH = feastW * (626 / 960);
+  const feastMat = loadWcMat('assets/watercolor/wc-mam-tet.webp?v=13', 0.22);
   const feastMesh = new THREE.Mesh(new THREE.PlaneGeometry(feastW, feastH), feastMat);
   feastMesh.position.set(3.85, 2.15, 0.55);
   feastMesh.rotation.y = -0.08;

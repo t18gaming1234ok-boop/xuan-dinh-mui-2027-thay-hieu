@@ -13,12 +13,11 @@ import { LIXI_ITEMS } from './chapters.js';
 // - 1,200 instanced falling watercolor petals + 32 glowing Hoa Đăng
 // =====================================================================
 
-function makeWatercolorLixiTexture(item, isMobile = false) {
+function makeWatercolorLixiTexture(item) {
   const c = document.createElement('canvas');
-  c.width = isMobile ? 256 : 512;
-  c.height = isMobile ? 384 : 768;
+  c.width = 512;
+  c.height = 768;
   const ctx = c.getContext('2d');
-  if (isMobile) ctx.scale(0.5, 0.5);
 
   // Hand-painted vermilion watercolor paper gradient
   const g = ctx.createLinearGradient(0, 0, 512, 768);
@@ -88,26 +87,14 @@ function makeWatercolorLixiTexture(item, isMobile = false) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  if (isMobile) {
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
-    tex.anisotropy = 1;
-  } else {
-    tex.anisotropy = 4;
-  }
+  tex.anisotropy = 4;
   return tex;
 }
 
 export function createFloraAndProps(scene, textureLoader, { isMobile = false } = {}) {
   const applyTexOpts = (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
-    if (isMobile) {
-      tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
-      tex.anisotropy = 1;
-    } else {
-      tex.anisotropy = 4;
-    }
+    tex.anisotropy = isMobile ? 2 : 4;
   };
   const tintMats = [];
   const loadWcMat = (url, alphaTest = 0.22, transparent = false) => {
@@ -251,7 +238,7 @@ export function createFloraAndProps(scene, textureLoader, { isMobile = false } =
   const lixiHitTargets = [];
 
   LIXI_ITEMS.forEach((item, idx) => {
-    const tex = makeWatercolorLixiTexture(item, isMobile);
+    const tex = makeWatercolorLixiTexture(item);
     const faceMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
     tintMats.push(faceMat);
 

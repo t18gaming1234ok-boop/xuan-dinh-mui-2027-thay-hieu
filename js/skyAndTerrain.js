@@ -114,22 +114,14 @@ export function createSkyAndTerrain(scene, textureLoader, { isMobile = false } =
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
-    if (isMobile) {
-      tex.generateMipmaps = false;
-      tex.minFilter = THREE.LinearFilter;
-      tex.anisotropy = 1;
-    }
+    tex.anisotropy = isMobile ? 2 : 4;
     panoMaterials.forEach((m) => {
       m.uniforms.uMap.value = tex;
       m.needsUpdate = true;
     });
   });
   panoTex.colorSpace = THREE.SRGBColorSpace;
-  if (isMobile) {
-    panoTex.generateMipmaps = false;
-    panoTex.minFilter = THREE.LinearFilter;
-    panoTex.anisotropy = 1;
-  }
+  panoTex.anisotropy = isMobile ? 2 : 4;
 
   const layerConfigs = isMobile
     ? [
